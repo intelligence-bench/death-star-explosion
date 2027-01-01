@@ -42,6 +42,10 @@ def number(s, name, low, high):
     return v
 
 
+def changed(s):
+    return any(s[q] != VIDEO[q] for q in VIDEO if q != 'CELLS')
+
+
 def start(s):
     try:
         v = [float(q) for q in s['START'].split()]
@@ -149,6 +153,8 @@ def plan(mode, card, out):
     words['from'] = 3.75 / pace * sooner
     # how the fire is drawn where it is finer than the cells (code/looks.h)
     words.update(varies=1.4, boils=1.7, finest=.1, eddy=32, smaller=.85, veins=.2, bends=.2, chance=6, outside=.45, inside=2, nooks=1, curls=.6, rim=.12)
+    if changed(s):
+        words['gentle'] = 1  # the fire may light the hull from any side: no seams and blotches there (code/scenery.h)
     print(' '.join('%s=%.9g' % q for q in words.items()))
     says = '%d x %d, %d x %d x %d = %.0f million cells' % (wide, high, cells, cells, cells, cells ** 3 / 1e6)
     says += ', real speed' if abs(pace - 1) < .005 else ', %.3g times slower than reality' % pace if pace > 1 else ', %.3g times faster than reality' % (1 / pace)
@@ -205,13 +211,12 @@ def lens(out):
     between = lambda rows, x, c: rows[int(x)][c] + (rows[min(int(x) + 1, len(rows) - 1)][c] - rows[int(x)][c]) * (x - int(x))
     how = lambda row: sum(log(q) for q in row[3:7]) / 4  # the brightest .5, 2, 5 and 10 per cent
     brighter = smooth([how(row) - how([between(then, x, c) for c in range(9)]) for row, x in zip(now, at)], 2)
-    s = settings()
-    changed = any(s[q] != VIDEO[q] for q in VIDEO if q != 'CELLS')
+    local = int(changed(settings()))
     with open(os.path.join(out, 'lens.txt.part'), 'w') as f:
         for k, (x, more) in enumerate(zip(at, brighter)):
             row = [between(by_hand, x, c) for c in range(len(by_hand[0]))]
             row[0], row[1] = k, 2 ** (between([[math.log2(q[1])] for q in by_hand], x, 0) - more)
-            f.write('%d ' % k + ' '.join('%.6g' % q for q in row[1:] + [int(changed)]) + '\n')
+            f.write('%d ' % k + ' '.join('%.6g' % q for q in row[1:] + [local]) + '\n')
     os.replace(os.path.join(out, 'lens.txt.part'), os.path.join(out, 'lens.txt'))
 
 

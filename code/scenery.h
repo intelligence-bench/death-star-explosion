@@ -25,6 +25,7 @@ struct Show {
   double stretches = 30;                             // see Scene::pay: at most so many at a time
   White white;                                       // looks.h
   Stirs stirs;
+  double gentle = 0;                                 // 1: without seams and blotches where fire lights the whole hull from one side (hullatlas.h: formShare; veil.h: kGraze)
   double settles = 0;                                // s: how long light takes to follow what sends it out, for films (at the film's energy; else as much faster or
                                                      // slower as everything goes there); 0: every picture has its own
   bool take(const std::string& name, double value) {
@@ -32,7 +33,7 @@ struct Show {
       const char* name;
       double* value;
     } knob[] = {{"w", &w}, {"h", &h}, {"samples", &samples}, {"lens", &lens}, {"fps", &fps}, {"notes", &notes}, {"share", &share}, {"fades", &fades},
-        {"far", &far}, {"cells", &cells}, {"rough", &rough}, {"limit", &limit}, {"grains", &grains}, {"spray", &spray}, {"block", &block}, {"air", &air}, {"ice", &ice}, {"raw", &raw}, {"cut", &cut}, {"settles", &settles}, {"stretches", &stretches}};
+        {"far", &far}, {"cells", &cells}, {"rough", &rough}, {"limit", &limit}, {"grains", &grains}, {"spray", &spray}, {"block", &block}, {"air", &air}, {"ice", &ice}, {"raw", &raw}, {"cut", &cut}, {"settles", &settles}, {"gentle", &gentle}, {"stretches", &stretches}};
     for (auto& k : knob)
       if (name == k.name) return *k.value = value, true;
     const struct {

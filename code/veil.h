@@ -344,6 +344,27 @@ __global__ void kArrives(const Past past, Shed out) {
   out.lux[i] = lux, out.from[i] = from;
 }
 
+// Where the light only grazes the hull, every step of the grid in what shines throws an edge five times as wide as itself, and the hull gets blotches. So there it is shared out over some 3 km
+// (kArrives does that as well, for the light in slow motion)
+__global__ void kGraze(Shed in, Shed out) {
+  const int i = blockIdx.x * blockDim.x + threadIdx.x;
+  if (i >= SHED_U * SHED_V) return;
+  constexpr int NEAR = 14, EVERY = 2;
+  constexpr float SPREAD = 7;  // of the places in the map
+  const float3 way = wayAt((i % SHED_U + .5f) / SHED_U, (i / SHED_U + .5f) / SHED_V);
+  float4 lux = make_float4(0, 0, 0, 0), from = lux;
+  float all = 0;
+  for (int y = -NEAR; y <= NEAR; y += EVERY)
+    for (int x = -NEAR; x <= NEAR; x += EVERY) {
+      const float w = expf(-(x * x + y * y) / (2 * SPREAD * SPREAD));
+      const int k = min(max(i / SHED_U + y, 0), SHED_V - 1) * SHED_U + (i % SHED_U + x + SHED_U) % SHED_U;
+      lux = lux + in.lux[k] * w, from = from + in.from[k] * w, all += w;
+    }
+  // how high the light stands goes by the mean, too, or the blotches would decide where they are evened out
+  const float up = dot(f3(from.x, from.y, from.z), way) / fmaxf(lum(f3(lux.x, lux.y, lux.z)), 1e-9f), low = 1 - smooth(.15f, .45f, up);
+  out.lux[i] = in.lux[i] * (1 - low) + lux * (low / all), out.from[i] = in.from[i] * (1 - low) + from * (low / all);
+}
+
 struct Scenery {  // all that a ray can meet
   Views v;
   Looks k;
@@ -354,4 +375,5 @@ struct Scenery {  // all that a ray can meet
   Relief relief;
   Air air;
   float lamps;  // s since the power began to fail; < 0: all lamps burn
+  float gentle = 0;  // see Show
 };

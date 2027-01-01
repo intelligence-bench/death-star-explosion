@@ -167,12 +167,22 @@ DV float heightIn(const HullAtlas& H, int side, float3 p, float km) {  // km fro
   const float2 at = hull::inPicture(H, side, p);
   return bp::RK - tex2DLayeredLod<float>(H.deep, at.x, at.y, side, fmaxf(0.f, log2f(km / hull::pixelAt(H, side, p))));
 }
-DV HullForm hullForm(const HullAtlas& H, float3 p) {
+DV int sideAbove(const HullAtlas& H, float3 p) {
   int k = 0;
   for (int n = 1; n < HullAtlas::SIDES; n++)
     if (H.away[n] <= 0 && dot(p, H.axis[n]) > dot(p, H.axis[k])) k = n;
+  return k;
+}
+DV HullForm hullForm(const HullAtlas& H, float3 p, int k) {
   const float2 at = hull::inPicture(H, k, p), lean = tex2DLayeredLod<float2>(H.lean, at.x, at.y, k, 0);
   return {normalize(p) * heightIn(H, k, p, .01f), normalize(H.right[k] * lean.x + H.up[k] * lean.y + H.axis[k] * sqrtf(fmaxf(0.f, 1 - lean.x * lean.x - lean.y * lean.y))), k};
+}
+DV HullForm hullForm(const HullAtlas& H, float3 p) { return hullForm(H, p, sideAbove(H, p)); }
+// Each side sees only the walls that face it. If light comes from one side of the border between two of them, the walls in the one picture are lit and those in the other are dark, and the
+// border shows as a seam. So near it what each of them makes of the light has to count: this much for side k, not yet divided by the sum for all sides
+DV float formShare(const HullAtlas& H, float3 p, int k, int best) {
+  constexpr float WIDE = .45f;  // so much difference in the cosine: some 18 degrees to either side of the border
+  return H.away[k] > 0 ? 0 : k == best ? 1 : smooth(dot(p, H.axis[best]) / length(p) - WIDE, dot(p, H.axis[best]) / length(p), dot(p, H.axis[k]) / length(p));
 }
 // Does light from the direction `to` get there past all that stands around it?
 DV bool getsTo(const HullAtlas& H, const HullForm& f, float3 to) {

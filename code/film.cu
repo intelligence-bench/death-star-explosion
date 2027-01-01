@@ -83,6 +83,7 @@ struct Film {
   Texture harsh, glow, glowAway, last, beside;  // harsh: grid[0] before it is softened; for the others see Veil
   Skin skin;
   Relief relief;
+  Shed even;                     // see kGraze
   Shed shed, warm, single;  // see Scenery; and as every place has found it, not yet shared out between neighbours
   struct Then {  // the light on the hull in an earlier picture
     double t;    // s
@@ -109,7 +110,7 @@ struct Film {
     RUN(GRAIN * GRAIN * GRAIN, kGrain, grain.write), RUN(GRAIN * GRAIN * GRAIN, kWhirl, grain.look, whirl.write);
     skin = {reserve<float4>(WAY_U * WAY_V), reserve<float4>(TORN_U * TORN_V), reserve<float4>(HARM_U * HARM_V), reserve<float2>(FRONT_U * FRONT_V), 0, 0};
     relief = {reserve<float4>(size_t(LAYERS) * RELIEF_U * RELIEF_V), reserve<float2>(talls()), 0, 0};
-    for (Shed* s : {&shed, &warm, &single}) *s = {reserve<float4>(SHED_U * SHED_V), reserve<float4>(SHED_U * SHED_V)};
+    for (Shed* s : {&shed, &warm, &single, &even}) *s = {reserve<float4>(SHED_U * SHED_V), reserve<float4>(SHED_U * SHED_V)};
     wedge.w = w, wedge.h = h, wedge.d = slices, wedge.front = slices * 3 / 8 / 8 * 8, sum = reserve<float4>(size_t(w) * h), outsides = reserve<float>(size_t(w) * h);
     for (int l = 0; l < SIZES; l++) wedge.cell[l] = reserve<float4>(wedge.cells(l));
     for (float** f : {&wedge.nooks, &wedge.folds, &wedge.creases}) *f = reserve<float>(wedge.cells(NOOKS));
@@ -170,7 +171,9 @@ struct Film {
     RUN(size_t(beside.n) * beside.n * beside.n, kCoarser, grid[LAST - 1].look, beside.write, beside.n);
     cook(e, 2);
     if (each > 0 && each < SEEN) arrive([&](const Shed& to) { onHull(to); });
-    else onHull(shed), past.clear();
+    else if (past.clear(), scene.show.gentle > 0) onHull(even), RUN(SHED_U * SHED_V, kGraze, even, shed);
+    else onHull(shed);
+    e.gentle = float(scene.show.gentle);
     RUN(size_t(last.n) * last.n * last.n, kCoarser, grid[LAST - 1].look, last.write, last.n);
     return e;
   }

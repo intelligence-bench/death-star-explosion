@@ -183,11 +183,21 @@ template <class Past> DV float3 hullLight(const Scenery& e, const Plate& h, floa
     if (e.lamps < LAST_LAMP) L += s.lamps * (hullLampsLeft(built, s.battery, e.lamps) / fmaxf(.1f, dot(n, toEye)) * FILM_LIGHT);
   }
   const Given g = shedAt(e.shed, way);
-  const HullForm form = hullForm(e.atlas, built * r);  // as it was built, and with its neighbours still around it as long as it is not loose
-  const float3 faces = back ? now : turns(form.normal);
-  const auto pastAll = [&](float3 to) { return h.loose || getsTo(e.atlas, form, turned(to, h.axis, -h.angle)) ? past(to) : 0.f; };
+  // as it was built, and with its neighbours still around it as long as it is not loose
+  const auto gasAs = [&](const HullForm& form) {
+    const float3 faces = back ? now : turns(form.normal);
+    const auto pastAll = [&](float3 to) { return h.loose || getsTo(e.atlas, form, turned(to, h.axis, -h.angle)) ? past(to) : 0.f; };
+    return (back ? gasOn(e, p, now, luck, past) : falls(g, faces) * getsPast(faces, g.from, luck, pastAll)) + fromHull(g, way, faces);
+  };
+  const int best = sideAbove(e.atlas, built * r);
+  float3 gas = gasAs(hullForm(e.atlas, built * r, best));
+  if (e.gentle > 0 && !back) {
+    float all = 1;
+    for (int k = 0; k < HullAtlas::SIDES; k++)
+      if (const float share = k == best ? 0 : formShare(e.atlas, built * r, k, best); share > 0) gas += gasAs(hullForm(e.atlas, built * r, k)) * share, all += share;
+    gas = gas / all;
+  }
   const float uneven = unevenly(e.k, e.veil.grain, h.was, back ? DECKED : 1, e.k.stirs.fine * km);
-  const float3 gas = (back ? gasOn(e, p, now, luck, past) : falls(g, faces) * getsPast(faces, g.from, luck, pastAll)) + fromHull(g, way, faces);
   L += steelIn(e.k, gas, paint, back ? hotIn(e, p, now, lum(gas)) : scorched(e.k, lum(gas)), .8f, back ? uneven : sqrtf(uneven));  // its outside is steel all over
   const Spot own = spotSeen(e.v, p - way * e.v.fine.cell, e.k.t);  // what it glows with by itself
   if (own.lumps > 0) L += shine(e.k, fminf(own.warm / own.lumps, 2300)) * .7f;
