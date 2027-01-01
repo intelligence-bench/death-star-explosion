@@ -1,0 +1,20 @@
+# What you can change. Save this file, then: bash run.sh preview
+# Every version gets a film of its own in out/, so nothing is overwritten.
+
+# How much energy the reactor lets go, in joules, from 5e25 to 1e28. In the video: 1e26 (a 1 with 26 zeros), what the Sun gives off in a quarter of a second.
+# The film always takes 7 seconds. With more energy everything happens faster, so it is slowed down; run.sh says by how much.
+ENERGY = 1e26
+
+# Where the blast starts, in km from the middle of the station, as you see it at the beginning: right, up, towards you. The station is 160 km wide. At most 35 km
+# from the middle, and 20 towards you. Try: 25 10 0
+START = 0 0 0
+
+# Another number: another station, built a little heavier here and lighter there, so the fire breaks out in other places. Any whole number.
+SEED = 6
+
+# The camera: degrees round the station, from -45 (left) to 120 (right); and how close it looks, from 1 to 2.5.
+TURN = 0
+ZOOM = 1
+
+# How finely it is calculated: cells along each side of the grid, a multiple of 32. auto: 256 for the preview, and for the full film as many as fit on the card.
+CELLS = auto
